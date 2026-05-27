@@ -1,0 +1,874 @@
+{
+  "name": "Order Intake",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "order-approve",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -64,
+        -128
+      ],
+      "id": "c5038e3e-c6cd-460d-a8b4-16e175e23eee",
+      "name": "Webhook: Order Approve",
+      "webhookId": "456b9232-bea7-4583-b8d4-95bb0fa3bc7a"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "order-intake",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -64,
+        288
+      ],
+      "id": "c67b53ab-38ac-4b10-a05b-38f10923971f",
+      "name": "Webhook: Order Intake",
+      "webhookId": "debeb87e-dac4-47b8-a955-1a2e73cf140c"
+    },
+    {
+      "parameters": {
+        "path": "order-reject",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -64,
+        -352
+      ],
+      "id": "ac9a1837-15dc-4e54-b3ca-91497a1ef3a3",
+      "name": "Webhook: Order Reject",
+      "webhookId": "456b9232-bea7-4583-b8d4-95bb0fa3bc7a"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "orders",
+          "mode": "list",
+          "cachedResultName": "orders"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "= {{ parseInt($json.query.id) }}",
+            "status": "approved"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "customer",
+              "displayName": "customer",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "product",
+              "displayName": "product",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "quantity",
+              "displayName": "quantity",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "price",
+              "displayName": "price",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        160,
+        -128
+      ],
+      "id": "80ee24d1-599f-4946-96ac-786fec0fef00",
+      "name": "Update Approve",
+      "credentials": {
+        "postgres": {
+          "id": "s1vN16wnAB5IOseC",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const order = $('Webhook: Order Intake').first().json.body;\nreturn [{\n  json: {\n    customer: order.customer,\n    product: order.product,\n    quantity: order.quantity,\n    price: order.price,\n    status: 'pending',\n    id: undefined\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        160,
+        288
+      ],
+      "id": "cd7da1a4-12cf-4611-8dca-4fbf9779be02",
+      "name": "Aufbereitung Bestelldaten"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "a77735cc-3323-4ddf-a31f-9c95346e5f92",
+              "leftValue": "={{ $json.quantity * $json.price }}",
+              "rightValue": 500,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1056,
+        192
+      ],
+      "id": "a7e4feac-08fe-4daf-9728-326b3d28c8f9",
+      "name": "Prüfung >€500"
+    },
+    {
+      "parameters": {
+        "jsCode": "const order = $input.first().json;\n\n// Simulierter Lagerbestand-Check\nconst stock = {\n  'Laptop': 5,\n  'Stuhl': 0,\n  'Monitor': 3\n};\n\nconst available = stock[order.product] ?? 0;\n\nreturn [{\n  json: {\n    ...order,\n    stock: available,\n    inStock: available >= order.quantity\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        384,
+        288
+      ],
+      "id": "57af5e65-787e-4c91-ab9b-2d7913f3505e",
+      "name": "Berechnung Bestand"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c0ef5325-ea9f-45c0-8209-a19fe4fbd10b",
+              "leftValue": "={{ $json.inStock }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        608,
+        288
+      ],
+      "id": "01537f19-a743-41d2-a0d2-ab072f3ed7a8",
+      "name": "Weiche Bestandsprüfung"
+    },
+    {
+      "parameters": {
+        "sendTo": "ola.wirenstrand@gmail.com",
+        "subject": "=Bestellfreigabe erforderlich: {{ $json.product }}",
+        "message": "=<p>Neue Bestellung eingegangen:</p>\n<p>\nKunde: {{ $json.customer }}<br>\nProdukt: {{ $json.product }}<br>\nMenge: {{ $json.quantity }}<br>\nGesamtwert: {{ $json.quantity * $json.price }}€\n</p>\n<p>Bitte freigeben oder ablehnen:</p>\n<p><a href=\"http://localhost:5678/webhook-test/order-approve?id={{ $json.id }}\">✅ Freigeben</a></p>\n<p><a href=\"http://localhost:5678/webhook-test/order-reject?id={{ $json.id }}\">❌ Ablehnen</a></p>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1280,
+        96
+      ],
+      "id": "c29a8bac-2be7-4593-9217-3d49c3ab4134",
+      "name": "Infomail Bestellwert >€500",
+      "webhookId": "d1bf54d3-b084-40e4-9424-9a1aba32045c",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "exInmkAdiFloXwn1",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "error_log",
+          "mode": "list",
+          "cachedResultName": "error_log"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "workflow": "order-management",
+            "error_msg": "={{ 'Kein Bestand für ' + $json.product + ' (benötigt: ' + $json.quantity + ', verfügbar: ' + $json.stock + ')' }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "workflow",
+              "displayName": "workflow",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "error_msg",
+              "displayName": "error_msg",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        832,
+        384
+      ],
+      "id": "f0f45338-356b-4cd3-a8d9-33678e938f1a",
+      "name": "Insert Fehlbestand",
+      "credentials": {
+        "postgres": {
+          "id": "s1vN16wnAB5IOseC",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "orders",
+          "mode": "list",
+          "cachedResultName": "orders"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "price": "= {{ $json.price }}",
+            "customer": "={{ $json.customer }}",
+            "product": "={{ $json.product }}",
+            "quantity": "={{ $json.quantity }}",
+            "status": "pending"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "customer",
+              "displayName": "customer",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "product",
+              "displayName": "product",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "quantity",
+              "displayName": "quantity",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "price",
+              "displayName": "price",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        832,
+        192
+      ],
+      "id": "2023d91c-e052-4fe0-a708-d689f637fe74",
+      "name": "Insert Bestellung - pending",
+      "credentials": {
+        "postgres": {
+          "id": "s1vN16wnAB5IOseC",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "ola.wirenstrand@gmail.com",
+        "subject": "Bestellbestätigung",
+        "message": "=<p>Vielen Dank für Ihre Bestellung!</p> <p> Produkt: {{ $json.product }}<br> Menge: {{ $json.quantity }}<br> Gesamtwert: {{ $json.quantity * $json.price }}€ </p> <p>Ihre Bestellung wird schnellstmöglich bearbeitet.</p>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1280,
+        288
+      ],
+      "id": "652dded4-fc4b-423b-9644-454f7c98ea75",
+      "name": "Send a message",
+      "webhookId": "9a095831-f0fc-409b-8ae7-8c55e001aa83",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "exInmkAdiFloXwn1",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM orders WHERE id = {{ $json.id }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        384,
+        -128
+      ],
+      "id": "b707e762-6a26-4d80-ac23-668a6e43acab",
+      "name": "Execute a SQL query",
+      "credentials": {
+        "postgres": {
+          "id": "s1vN16wnAB5IOseC",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "ola.wirenstrand@gmail.com",
+        "subject": "Bestellbestätigung",
+        "message": "=<p>Sehr geehrte/r {{ $json.customer }},</p> <p>Ihre Bestellung wurde freigegeben und wird bearbeitet.</p> <p> Produkt: {{ $json.product }}<br> Menge: {{ $json.quantity }}<br> Gesamtwert: {{ $json.quantity * $json.price }}€ </p> <p>Vielen Dank für Ihre Bestellung!</p>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        608,
+        -128
+      ],
+      "id": "5bb7192e-81a2-469d-92b8-138470f91417",
+      "name": "Send a message1",
+      "webhookId": "959a7dbf-1b20-4350-976f-886419706bbb",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "exInmkAdiFloXwn1",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM orders WHERE id = {{ $json.id }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        384,
+        -352
+      ],
+      "id": "429215f6-d321-44ec-a45a-cb1a799a8153",
+      "name": "Execute a SQL query1",
+      "credentials": {
+        "postgres": {
+          "id": "s1vN16wnAB5IOseC",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "ola.wirenstrand@gmail.com",
+        "subject": "Bestellung nicht möglich",
+        "message": "=<p>Sehr geehrte/r {{ $json.customer }},</p>\n<p>Leider konnten wir Ihre Bestellung nicht bestätigen.</p>\n<p>\nProdukt: {{ $json.product }}<br>\nMenge: {{ $json.quantity }}<br>\nGesamtwert: {{ $json.quantity * $json.price }}€\n</p>\n<p>Bei Fragen stehen wir Ihnen gerne zur Verfügung.</p>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        608,
+        -352
+      ],
+      "id": "adabd68f-50b5-4eca-942c-b7425115af73",
+      "name": "Send a message2",
+      "webhookId": "959a7dbf-1b20-4350-976f-886419706bbb",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "exInmkAdiFloXwn1",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "orders",
+          "mode": "list",
+          "cachedResultName": "orders"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "= {{ parseInt($json.query.id) }}",
+            "status": "rejected"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "customer",
+              "displayName": "customer",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "product",
+              "displayName": "product",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "quantity",
+              "displayName": "quantity",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "price",
+              "displayName": "price",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        160,
+        -352
+      ],
+      "id": "8407317e-0125-405b-87dc-e8d47326cdc7",
+      "name": "Update Approve1",
+      "credentials": {
+        "postgres": {
+          "id": "s1vN16wnAB5IOseC",
+          "name": "Postgres account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook: Order Intake": {
+      "main": [
+        [
+          {
+            "node": "Aufbereitung Bestelldaten",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook: Order Approve": {
+      "main": [
+        [
+          {
+            "node": "Update Approve",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook: Order Reject": {
+      "main": [
+        [
+          {
+            "node": "Update Approve1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aufbereitung Bestelldaten": {
+      "main": [
+        [
+          {
+            "node": "Berechnung Bestand",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prüfung >€500": {
+      "main": [
+        [
+          {
+            "node": "Infomail Bestellwert >€500",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Berechnung Bestand": {
+      "main": [
+        [
+          {
+            "node": "Weiche Bestandsprüfung",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Weiche Bestandsprüfung": {
+      "main": [
+        [
+          {
+            "node": "Insert Bestellung - pending",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Insert Fehlbestand",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Infomail Bestellwert >€500": {
+      "main": [
+        []
+      ]
+    },
+    "Insert Bestellung - pending": {
+      "main": [
+        [
+          {
+            "node": "Prüfung >€500",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query": {
+      "main": [
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Approve": {
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query1": {
+      "main": [
+        [
+          {
+            "node": "Send a message2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Approve1": {
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "229db392-1e38-4bf1-9775-88e7b761bdd0",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "a631b348fd0b70ddf6fe7a21d9bde356d6b7f2d6fef96686ced3f0e630646232"
+  },
+  "id": "Doo4rDxklZ0MDd0n",
+  "tags": []
+}
